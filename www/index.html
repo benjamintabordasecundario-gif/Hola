@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Java → Bedrock · Conversor de mundos</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f6f1;--card:#fff;--tx:#17211a;--mut:#5d6b61;--ac:#2e9d4f;--ac2:#1f7a3a;--bd:#d9e2d8;--lg:#0f1a12;--lgt:#9fe0b0;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1511;--card:#17211a;--tx:#e8f0e9;--mut:#93a597;--ac:#4cc972;--ac2:#37a85b;--bd:#26352a;--lg:#080d0a;--lgt:#8fe0a4;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1511;--card:#17211a;--tx:#e8f0e9;--mut:#93a597;--ac:#4cc972;--ac2:#37a85b;--bd:#26352a;--lg:#080d0a;--lgt:#8fe0a4;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:22px 16px 40px}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.ic{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;font-size:24px;color:#fff;flex:none}
+h1{font-size:22px;margin:0;line-height:1.2}
+.sub{color:var(--mut);margin:4px 0 18px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:14px}
+.drop{border:2px dashed var(--bd);border-radius:16px;padding:30px 16px;text-align:center;cursor:pointer;transition:.15s}
+.drop.on,.drop:hover{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 8%,transparent)}
+.drop b{display:block;font-size:17px;margin:6px 0 2px}.drop span{color:var(--mut);font-size:14px}
+.big{font-size:38px}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.fn{font-weight:600;word-break:break-all}.fs{color:var(--mut);font-size:13px}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px 18px;background:var(--ac);color:#fff;cursor:pointer;width:100%;margin-top:14px}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.g{background:transparent;color:var(--mut);border:1px solid var(--bd);margin-top:8px}
+.bar{height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .2s}
+.st{font-size:14px;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stats div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
+.stats b{display:block;font-size:20px}.stats span{font-size:12px;color:var(--mut)}
+.log{background:var(--lg);color:var(--lgt);font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;border-radius:12px;padding:10px;max-height:150px;overflow:auto;margin-top:12px;white-space:pre-wrap}
+.ok{color:var(--ac);font-weight:700}
+.note{font-size:13px;color:var(--mut)}.note li{margin:3px 0}
+.hide{display:none}
+</style></head><body><main>
+<div class="hd"><div class="ic">⛏</div><div><h1>Java → Bedrock</h1></div></div>
+<p class="sub">Convierte tu mundo de Minecraft Java a Bedrock directamente en el navegador. Nada se sube a ningún servidor.</p>
+
+<div class="card" id="c1">
+  <div class="drop" id="drop"><div class="big">🌍</div><b>Suelta aquí tu mundo</b><span>Un .zip con la carpeta del mundo (la que contiene level.dat)</span></div>
+  <input type="file" id="inp" accept=".zip,application/zip" class="hide">
+</div>
+
+<div class="card hide" id="c2">
+  <div class="row"><div><div class="fn" id="fn"></div><div class="fs" id="fs"></div></div></div>
+  <button id="go">Convertir a Bedrock</button>
+  <div id="prog" class="hide">
+    <div class="bar"><i id="pb"></i></div><div class="st" id="st">Preparando…</div>
+    <div class="stats"><div><b id="s1">0</b><span>chunks</span></div><div><b id="s2">0</b><span>subchunks</span></div><div><b id="s3">0</b><span>bloques únicos</span></div></div>
+    <div class="log" id="log"></div>
+  </div>
+  <div id="done" class="hide">
+    <p class="ok" style="margin:14px 0 0">✓ Conversión terminada</p>
+    <p class="st" style="margin:4px 0 0" id="dsz"></p>
+    <button id="dl">⬇ Descargar mundo</button>
+    <button class="g" id="again">Convertir otro mundo</button>
+    <p class="note">El archivo se guarda como .zip: ábrelo con Minecraft Bedrock (.mcworld) para importarlo.</p>
+  </div>
+</div>
+
+<div class="card note">
+  <b style="color:var(--tx)">Qué se convierte</b>
+  <ul style="padding-left:18px;margin:6px 0 0">
+    <li>Terreno y bloques del Overworld de Java: Alpha, Beta y 1.2 en adelante (1.13+ con precisión total; versiones antiguas con los bloques más comunes).</li>
+    <li>Nombre, semilla, spawn y modo de juego.</li>
+    <li>No incluye: Nether/End, entidades, cofres, carteles, inventario ni biomas (todo se guarda como llanura).</li>
+    <li>Algunos bloques con estados complejos (puertas, redstone…) pueden cambiar de orientación.</li>
+  </ul>
+</div>
+</main>
+<script src="pako.min.js"></script>
+<script src="jszip.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),enc=new TextEncoder(),dec=new TextDecoder(),VER=18153475;
+const tick=()=>new Promise(r=>setTimeout(r));
+const fmt=n=>n>1e6?(n/1e6).toFixed(1)+' MB':Math.round(n/1e3)+' KB';
+// ---------- bytes (little-endian) ----------
+class B{constructor(){this.a=new Uint8Array(1024);this.n=0}
+ e(k){if(this.n+k>this.a.length){const x=new Uint8Array(Math.max(this.a.length*2,this.n+k));x.set(this.a);this.a=x}}
+ u8(v){this.e(1);this.a[this.n++]=v}
+ raw(b){this.e(b.length);this.a.set(b,this.n);this.n+=b.length}
+ i16(v){this.e(2);new DataView(this.a.buffer).setInt16(this.n,v,true);this.n+=2}
+ i32(v){this.e(4);new DataView(this.a.buffer).setInt32(this.n,v,true);this.n+=4}
+ i64(v){this.e(8);new DataView(this.a.buffer).setBigInt64(this.n,BigInt(v),true);this.n+=8}
+ vi(v){while(v>=128){this.u8(v&127|128);v>>>=7}this.u8(v)}
+ s(t){const e=enc.encode(t);this.i16(e.length);this.raw(e)}
+ out(){return this.a.slice(0,this.n)}}
+// ---------- NBT (Java, big-endian) ----------
+function readNbt(u){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let p=0;
+ const str=()=>{const l=dv.getUint16(p);p+=2;const s=dec.decode(u.subarray(p,p+l));p+=l;return s};
+ const val=t=>{switch(t){
+  case 1:return dv.getInt8(p++);
+  case 2:{const v=dv.getInt16(p);p+=2;return v}
+  case 3:{const v=dv.getInt32(p);p+=4;return v}
+  case 4:{const v=dv.getBigInt64(p);p+=8;return v}
+  case 5:{const v=dv.getFloat32(p);p+=4;return v}
+  case 6:{const v=dv.getFloat64(p);p+=8;return v}
+  case 7:{const l=dv.getInt32(p);p+=4;const v=u.subarray(p,p+l);p+=l;return v}
+  case 8:return str();
+  case 9:{const t2=u[p++],l=dv.getInt32(p);p+=4;const a=[];for(let i=0;i<l;i++)a.push(val(t2));return a}
+  case 10:{const o={};for(;;){const t2=u[p++];if(!t2)break;const k=str();o[k]=val(t2)}return o}
+  case 11:{const l=dv.getInt32(p);p+=4;const a=new Int32Array(l);for(let i=0;i<l;i++){a[i]=dv.getInt32(p);p+=4}return a}
+  case 12:{const l=dv.getInt32(p)*2;p+=4;const a=new Uint32Array(l);for(let i=0;i<l;i++){a[i]=dv.getUint32(p);p+=4}return a}}};
+ p++;str();return val(10)}
+function unpack(a,bits,n){const per=Math.floor(64/bits),m=(1<<bits)-1,o=new Uint16Array(n);
+ for(let i=0;i<n;i++){const li=(i/per)|0,f=(i%per)*bits,hi=a[li*2],lo=a[li*2+1];
+  o[i]=(f>=32?hi>>>(f-32):(lo>>>f)|(f+bits>32?hi<<(32-f):0))&m}return o}
+function unpackSpan(a,bits,n){const W=new Uint32Array(a.length+2),m=(1<<bits)-1,o=new Uint16Array(n);
+ for(let i=0;i<a.length;i+=2){W[i]=a[i+1];W[i+1]=a[i]}
+ for(let i=0;i<n;i++){const b=i*bits,w=b>>5,f=b&31;o[i]=((W[w]>>>f)|(f+bits>32?W[w+1]<<(32-f):0))&m}return o}
+// ---------- bloques Java → Bedrock ----------
+const REN={short_grass:'tallgrass',grass:'tallgrass',dirt_path:'grass_path',cave_air:'air',void_air:'air',
+ oak_sign:'standing_sign',bubble_column:'water',snow:'snow_layer',cobweb:'web',terracotta:'hardened_clay',
+ lily_pad:'waterlily',tall_seagrass:'seagrass',sea_pickle:'sea_pickle',moving_piston:'air'};
+const DIR={east:0,west:1,south:2,north:3};
+const cache=new Map();
+function entry(n,st){const k='minecraft:'+n+JSON.stringify(st);let r=cache.get(k);if(r)return r;
+ const b=new B();b.u8(10);b.i16(0);b.u8(8);b.s('name');b.s('minecraft:'+n);
+ b.u8(10);b.s('states');for(const x in st){const v=st[x];
+  if(typeof v==='string'){b.u8(8);b.s(x);b.s(v)}else if(typeof v==='boolean'){b.u8(1);b.s(x);b.u8(+v)}else{b.u8(3);b.s(x);b.i32(v)}}
+ b.u8(0);b.u8(3);b.s('version');b.i32(VER);b.u8(0);
+ r={key:k,bytes:b.out(),air:n==='air'};cache.set(k,r);return r}
+function mapBlock(name,pr){let n=name.replace('minecraft:',''),st={};pr=pr||{};
+ n=REN[n]||n;
+ if(pr.axis&&!/portal|chain/.test(n))st.pillar_axis=pr.axis;
+ if(/_slab$/.test(n)){if(pr.type==='double')n=n.replace('_slab','_double_slab');else st['minecraft:vertical_half']=pr.type==='top'?'top':'bottom'}
+ if(/_stairs$/.test(n)){st.weirdo_direction=DIR[pr.facing]??0;st.upside_down_bit=pr.half==='top'}
+ if(n==='water'||n==='lava')st.liquid_depth=+(pr.level||0);
+ return entry(n,st)}
+// ---- mundos antiguos (1.12 y anteriores): ID numérico + data ----
+const COL=['white','orange','magenta','light_blue','yellow','lime','pink','gray','light_gray','cyan','purple','blue','brown','green','red','black'];
+const WOOD=['oak','spruce','birch','jungle','acacia','dark_oak'],unk=new Set();
+const stair=nm=>d=>[nm,{weirdo_direction:d&3,upside_down_bit:!!(d&4)}];
+const half=d=>({'minecraft:vertical_half':d&8?'top':'bottom'});
+const SLB=['smooth_stone','sandstone','petrified_oak','cobblestone','brick','stone_brick','nether_brick','quartz'];
+const wd=(i,s)=>d=>[WOOD[i+(d&(i?1:3))]+s];
+const LG={0:'air',1:['stone','granite','polished_granite','diorite','polished_diorite','andesite','polished_andesite'],
+ 2:'grass_block',3:['dirt','coarse_dirt','podzol'],4:'cobblestone',5:d=>[WOOD[d%6]+'_planks'],6:d=>[WOOD[d%6]+'_sapling'],
+ 7:'bedrock',8:d=>['water',{liquid_depth:d&7}],9:()=>['water',{liquid_depth:0}],10:d=>['lava',{liquid_depth:d&7}],11:()=>['lava',{liquid_depth:0}],
+ 12:d=>[d?'red_sand':'sand'],13:'gravel',14:'gold_ore',15:'iron_ore',16:'coal_ore',
+ 17:d=>{const a=d>>2&3;return a===3?[WOOD[d&3]+'_wood',{pillar_axis:'y'}]:[WOOD[d&3]+'_log',{pillar_axis:['y','x','z'][a]}]},
+ 18:wd(0,'_leaves'),19:'sponge',20:'glass',21:'lapis_ore',22:'lapis_block',
+ 24:['sandstone','chiseled_sandstone','cut_sandstone'],30:'web',31:d=>[d===2?'fern':'tallgrass'],32:'deadbush',
+ 35:d=>[COL[d]+'_wool'],37:'dandelion',38:['poppy','blue_orchid','allium','azure_bluet','red_tulip','orange_tulip','white_tulip','pink_tulip','oxeye_daisy'],
+ 39:'brown_mushroom',40:'red_mushroom',41:'gold_block',42:'iron_block',
+ 43:d=>[SLB[d&7]+'_double_slab'],44:d=>[SLB[d&7]+'_slab',half(d)],
+ 45:'brick_block',46:'tnt',47:'bookshelf',48:'mossy_cobblestone',49:'obsidian',50:'torch',51:'fire',54:'chest',
+ 53:stair('oak_stairs'),56:'diamond_ore',57:'diamond_block',58:'crafting_table',59:'wheat',60:'farmland',61:'furnace',62:'lit_furnace',
+ 65:'ladder',66:'rail',67:stair('cobblestone_stairs'),73:'redstone_ore',74:'lit_redstone_ore',78:'snow_layer',79:'ice',80:'snow',
+ 81:'cactus',82:'clay',83:'reeds',85:'oak_fence',86:'pumpkin',87:'netherrack',88:'soul_sand',89:'glowstone',
+ 95:d=>[COL[d]+'_stained_glass'],98:['stone_bricks','mossy_stone_bricks','cracked_stone_bricks','chiseled_stone_bricks'],
+ 99:'brown_mushroom_block',100:'red_mushroom_block',101:'iron_bars',102:'glass_pane',103:'melon_block',106:'vine',
+ 108:stair('brick_stairs'),109:stair('stone_brick_stairs'),110:'mycelium',111:'waterlily',112:'nether_brick',114:stair('nether_brick_stairs'),
+ 121:'end_stone',123:'redstone_lamp',125:d=>[WOOD[d%6]+'_double_slab'],126:d=>[WOOD[d%6]+'_slab',half(d)],
+ 128:stair('sandstone_stairs'),129:'emerald_ore',133:'emerald_block',134:stair('spruce_stairs'),135:stair('birch_stairs'),136:stair('jungle_stairs'),
+ 139:'cobblestone_wall',141:'carrots',142:'potatoes',152:'redstone_block',153:'quartz_ore',
+ 155:['quartz_block','chiseled_quartz_block','quartz_pillar','quartz_pillar'],156:stair('quartz_stairs'),
+ 159:d=>[COL[d]+'_terracotta'],160:d=>[COL[d]+'_stained_glass_pane'],161:wd(4,'_leaves'),
+ 162:d=>{const a=d>>2&3,w=WOOD[4+(d&1)];return a===3?[w+'_wood',{pillar_axis:'y'}]:[w+'_log',{pillar_axis:['y','x','z'][a]}]},
+ 163:stair('acacia_stairs'),164:stair('dark_oak_stairs'),165:'slime',168:['prismarine','prismarine_bricks','dark_prismarine'],
+ 170:'hay_block',171:d=>[COL[d]+'_carpet'],172:'terracotta',173:'coal_block',174:'packed_ice',
+ 175:d=>d&8?['air']:[['sunflower','lilac','tall_grass','large_fern','rose_bush','peony'][d&7]||'tall_grass'],
+ 179:['red_sandstone','chiseled_red_sandstone','cut_red_sandstone'],180:stair('red_sandstone_stairs'),23:'dispenser',25:'noteblock',26:'bed',27:'golden_rail',28:'detector_rail',52:'mob_spawner',55:'redstone_wire',63:'standing_sign',64:'wooden_door',68:'wall_sign',69:'lever',70:'stone_pressure_plate',71:'iron_door',72:'wooden_pressure_plate',75:'unlit_redstone_torch',76:'redstone_torch',77:'stone_button',84:'jukebox',90:'portal',91:'lit_pumpkin',92:'cake',96:'trapdoor',107:'fence_gate'};
+function legacyBlock(id,d){const t=LG[id];let n,st={};
+ if(typeof t==='function'){const r=t(d);n=r[0];st=r[1]||{}}
+ else if(Array.isArray(t))n=t[d]||t[0];
+ else if(t)n=t;
+ else{n='air';if(id)unk.add(id)}
+ return entry(n,st)}
+function secNew(bs){const jp=bs.palette.map(p=>mapBlock(p.Name,p.Properties));
+ return{jp,idx:bs.data&&jp.length>1?unpack(bs.data,Math.max(4,Math.ceil(Math.log2(jp.length))),4096):new Uint16Array(4096)}}
+function secOld(s,dv){const jp=s.Palette.map(p=>mapBlock(p.Name,p.Properties));
+ return{jp,idx:s.BlockStates&&jp.length>1?(dv>=2529?unpack:unpackSpan)(s.BlockStates,Math.max(4,Math.ceil(Math.log2(jp.length))),4096):new Uint16Array(4096)}}
+function secAlpha(L,sy){const Bk=L.Blocks,D=L.Data,jp=[],m=new Map(),idx=new Uint16Array(4096);
+ for(let y=0;y<16;y++)for(let z=0;z<16;z++)for(let x=0;x<16;x++){const s=x*2048+z*128+sy*16+y,id=Bk[s],d=D?(D[s>>1]>>((s&1)*4))&15:0,k=id<<4|d;
+  let v=m.get(k);if(v===undefined){v=jp.length;jp.push(legacyBlock(id,d));m.set(k,v)}idx[y*256+z*16+x]=v}
+ return{jp,idx}}
+function secLegacy(s){const Bk=s.Blocks,D=s.Data,A=s.Add,jp=[],m=new Map(),idx=new Uint16Array(4096);
+ for(let i=0;i<4096;i++){const sh=(i&1)*4,id=Bk[i]|(A?((A[i>>1]>>sh)&15)<<8:0),d=D?(D[i>>1]>>sh)&15:0,k=id<<4|d;
+  let v=m.get(k);if(v===undefined){v=jp.length;jp.push(legacyBlock(id,d));m.set(k,v)}idx[i]=v}
+ return{jp,idx}}
+const BITS=[1,2,3,4,5,6,8,16];
+function subchunk(idx,pal){const n=pal.length,need=Math.max(1,Math.ceil(Math.log2(n))),bits=BITS.find(x=>x>=need),
+ per=Math.floor(32/bits),w=new Uint32Array(Math.ceil(4096/per));
+ for(let x=0;x<16;x++)for(let z=0;z<16;z++)for(let y=0;y<16;y++){const j=x*256+z*16+y;
+  w[(j/per)|0]|=idx[y*256+z*16+x]<<((j%per)*bits)}
+ const b=new B();b.u8(8);b.u8(1);b.u8(bits<<1);b.raw(new Uint8Array(w.buffer));b.i32(n);for(const p of pal)b.raw(p);return b.out()}
+// ---------- LevelDB (log + manifest) ----------
+const CT=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0x82F63B78:c>>>1;CT[i]=c>>>0}
+const crc=(b,s)=>{for(let i=0;i<b.length;i++)s=CT[(s^b[i])&255]^(s>>>8);return s};
+function logParts(recs){const P=[];let off=0;
+ for(const r of recs){let p=0,first=true;
+  do{let left=32768-off;if(left<7){if(left)P.push(new Uint8Array(left));off=0;left=32768}
+   const n=Math.min(left-7,r.length-p),last=p+n>=r.length,t=first&&last?1:first?2:last?4:3,d=r.subarray(p,p+n);
+   let c=(crc(d,crc([t],0xFFFFFFFF))^0xFFFFFFFF)>>>0;c=(((c>>>15)|(c<<17))+0xa282ead8)>>>0;
+   const h=new Uint8Array(7),dv=new DataView(h.buffer);dv.setUint32(0,c,true);dv.setUint16(4,n,true);h[6]=t;
+   P.push(h,d);off+=7+n;p+=n;first=false}while(p<r.length)}
+ return new Blob(P)}
+function manifest(nextFile,lastSeq){const b=new B();b.u8(1);b.vi(26);b.raw(enc.encode('leveldb.BytewiseComparator'));
+ b.u8(2);b.vi(3);b.u8(3);b.vi(nextFile);b.u8(4);b.vi(lastSeq);return b.out()}
+// ---------- level.dat ----------
+function levelDat(j,name){const d=j.Data||j,b=new B();
+ const I=(k,v)=>{b.u8(3);b.s(k);b.i32(v)},L=(k,v)=>{b.u8(4);b.s(k);b.i64(v)},Y=(k,v)=>{b.u8(1);b.s(k);b.u8(v)};
+ b.u8(10);b.i16(0);
+ b.u8(8);b.s('LevelName');b.s(name);
+ let seed=d.WorldGenSettings?.seed??d.RandomSeed??0n;
+ L('RandomSeed',seed);L('LastPlayed',Math.floor(Date.now()/1000));L('Time',d.DayTime??0n);
+ I('SpawnX',d.SpawnX||0);I('SpawnY',d.SpawnY||80);I('SpawnZ',d.SpawnZ||0);
+ I('GameType',d.GameType===1?1:0);I('Generator',1);I('Difficulty',d.Difficulty??2);
+ I('StorageVersion',10);I('NetworkVersion',898);I('Dimension',0);
+ Y('commandsEnabled',1);Y('hasBeenLoadedInCreative',0);
+ b.u8(9);b.s('lastOpenedWithVersion');b.u8(3);b.i32(5);[1,21,50,3,0].forEach(v=>b.i32(v));
+ b.u8(0);const p=b.out(),h=new B();h.i32(10);h.i32(p.length);h.raw(p);return h.out()}
+// ---------- conversión ----------
+let zipFile=null,result=null;
+const log=t=>{const l=$('#log');l.textContent+=t+'\n';l.scrollTop=l.scrollHeight};
+const setP=(f,t)=>{$('#pb').style.width=(f*100)+'%';if(t)$('#st').textContent=t};
+async function convert(file){
+ const zip=await JSZip.loadAsync(file);
+ const lv=Object.keys(zip.files).filter(f=>/(^|\/)level\.dat$/.test(f)).sort((a,b)=>a.length-b.length)[0];
+ if(!lv)throw new Error('No se encontró level.dat. Comprime la carpeta del mundo (no su carpeta superior).');
+ const pre=lv.slice(0,-9);
+ const meta=readNbt(pako.inflate(await zip.file(lv).async('uint8array')));
+ const name=(meta.Data?.LevelName||file.name.replace(/\.zip$/i,'')).toString();
+ log('Mundo: '+name);unk.clear();
+ const all=Object.keys(zip.files),regs=all.filter(f=>f.startsWith(pre+'region/')&&/\.(mca|mcr)$/.test(f)),
+  alpha=all.filter(f=>f.startsWith(pre)&&!/DIM/.test(f)&&/(^|\/)c\.-?[0-9a-z]+\.-?[0-9a-z]+\.dat$/.test(f));
+ if(!regs.length&&!alpha.length)throw new Error('No se encontraron chunks (carpeta region/ o archivos c.X.Z.dat) del Overworld.');
+ log(regs.length?regs.length+' archivos de región':alpha.length+' chunks sueltos (formato Alpha)');
+ const logs=[];let batch=null,seq=1,total=0,cnt=0,nCh=0,nSub=0,skipped=0;const uniq=new Set();
+ const newBatch=()=>{batch=new B();batch.n=12;cnt=0};
+ const flush=()=>{if(!cnt)return;const dv=new DataView(batch.a.buffer);dv.setUint32(0,seq>>>0,true);dv.setUint32(4,0,true);dv.setUint32(8,cnt,true);
+  logs.push(batch.out());seq+=cnt;total+=cnt;cnt=0;newBatch()};
+ const put=(k,v)=>{batch.u8(1);batch.vi(k.length);batch.raw(k);batch.vi(v.length);batch.raw(v);cnt++;if(batch.n>1<<20)flush()};
+ const key=(x,z,t,y)=>{const b=new B();b.i32(x);b.i32(z);b.u8(t);if(y!==undefined)b.u8(y&255);return b.out()};
+ newBatch();
+ const doChunk=async ch=>{
+  const lv2=ch.Level||ch,cx=lv2.xPos??ch.xPos,cz=lv2.zPos??ch.zPos,dver=ch.DataVersion||0,list=[],secs=ch.sections||lv2.Sections;
+  if(secs){for(const sec of secs){let r2=null;
+    if(sec.block_states)r2=secNew(sec.block_states);else if(sec.Palette)r2=secOld(sec,dver);else if(sec.Blocks)r2=secLegacy(sec);
+    if(r2)list.push([sec.Y,r2])}}
+  else if(lv2.Blocks&&lv2.Blocks.length===32768){for(let sy=0;sy<8;sy++)list.push([sy,secAlpha(lv2,sy)])}
+  if(cx===undefined||!list.length){skipped++;return}
+  let any=false;
+  for(const[Y,{jp,idx}]of list){
+   const loc2=new Map(),pal=[],map=jp.map(m=>{if(!loc2.has(m.key)){loc2.set(m.key,pal.length);pal.push(m.bytes)}uniq.add(m.key);return loc2.get(m.key)});
+   if(jp.every(m=>m.air))continue;
+   for(let q=0;q<4096;q++)idx[q]=map[idx[q]];
+   put(key(cx,cz,47,Y),subchunk(idx,pal));nSub++;any=true}
+  if(!any)return;
+  put(key(cx,cz,44),Uint8Array.of(40));
+  put(key(cx,cz,54),Uint8Array.of(2,0,0,0));
+  const d3=new B();d3.raw(new Uint8Array(512));
+  d3.u8(3);d3.raw(new Uint8Array(512));d3.i32(1);d3.i32(1);for(let q=0;q<23;q++)d3.u8(255);
+  put(key(cx,cz,43),d3.out());nCh++;
+  if(nCh%25===0){$('#s1').textContent=nCh;$('#s2').textContent=nSub;$('#s3').textContent=uniq.size;awai
